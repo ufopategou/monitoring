@@ -1,0 +1,10 @@
+############# dashboard-services-java ######################
+   1-0-0 : - uptime
+           - Start Time
+           - recuperaion du type de log
+           - reccuperation des logs avec filtre sus toutes les clées du pattern
+           - Volume par niveau de log
+
+############# dashboard-metrics-server ######################
+
+TODO

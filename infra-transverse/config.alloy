@@ -1,0 +1,48 @@
+discovery.docker "containers" {
+  host = "unix:///var/run/docker.sock"
+}
+
+discovery.relabel "docker_logs" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    target_label  = "container"
+  }
+}
+
+loki.source.docker "local_logs" {
+  host       = "unix:///var/run/docker.sock"
+  targets    = discovery.relabel.docker_logs.output
+  forward_to = [loki.write.local_loki.receiver]
+}
+
+// --- CONFIGURATION POUR LES LOGS LOCAL INTELLIJ ---
+
+local.file_match "intellij_files" {
+  path_targets = [{"__path__" = "/var/log/apps/*/app.log"}]
+}
+
+discovery.relabel "intellij_logs_labels" {
+
+  targets = local.file_match.intellij_files.targets
+
+  rule {
+    source_labels = ["__path__"]
+    regex         = "/var/log/apps/(.*)/app.log"
+    target_label  = "app"
+  }
+}
+
+loki.source.file "intellij_logs" {
+  targets    = discovery.relabel.intellij_logs_labels.output
+  forward_to = [loki.write.local_loki.receiver]
+}
+
+// --- ENVOI VERS LOKI ---
+
+loki.write "local_loki" {
+  endpoint {
+    url = "http://evaluate-loki-service:3100/loki/api/v1/push"
+  }
+}

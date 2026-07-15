@@ -1,0 +1,52 @@
+groups:
+  - name: infra_alerts
+    rules:
+      # Alerte si un service est down
+      - alert: InstanceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "L'instance {{ $labels.instance }} est down"
+          description: "Le job {{ $labels.job }} ne répond plus depuis plus d'une minute."
+
+      # Alerte spécifique si Kafka ne répond plus (exemple)
+      - alert: KafkaDown
+        expr: up{job="kafka"} == 0
+        for: 30s
+        labels:
+          severity: page
+        annotations:
+          summary: "Kafka est indisponible !"
+          description: "Le conteneur Kafka-transverse est injoignable."
+
+      # Alerte CPU (Si l'utilisation dépasse 85% pendant plus de 5 minutes)
+      - alert: HighCpuUsage
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Utilisation CPU élevée sur {{ $labels.instance }}"
+          description: "La CPU est à plus de 85% depuis 5 minutes (Valeur actuelle: {{ printf \"%.2f\" $value }}%)"
+
+      # Alerte RAM (Si la mémoire disponible descend sous les 15% pendant plus de 5 minutes)
+      - alert: HighRamUsage
+        expr: (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100 > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Mémoire RAM saturée sur {{ $labels.instance }}"
+          description: "L'utilisation de la RAM dépasse 85% (Valeur actuelle: {{ printf \"%.2f\" $value }}%)"
+
+      # Alerte Espace Disque (Si l'espace restant est inférieur à 10% sur une partition)
+      - alert: LowDiskSpace
+        expr: (node_filesystem_free_bytes{mountpoint="/"} / node_filesystem_size_bytes{mountpoint="/"}) * 100 < 10
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Espace disque critique sur {{ $labels.instance }}"
+          description: "Il reste moins de 10% d'espace libre sur la partition principale (Valeur actuelle: {{ printf \"%.2f\" $value }}% libre)"

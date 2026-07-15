@@ -1,0 +1,68 @@
+global:
+  resolve_timeout: 5m
+  # Configuration SMTP officielle de Gmail
+  smtp_smarthost: 'smtp.gmail.com:587'
+  smtp_from: 'fognobopdaa@gmail.com'
+  smtp_auth_username: 'fognobopdaa@gmail.com'
+  smtp_auth_password: 'azlp hhlz fzlt jfwx'
+  smtp_require_tls: true
+
+route:
+  group_by: ['alertname']
+  group_wait: 10s
+  group_interval: 5m
+  repeat_interval: 3h
+  receiver: 'email-notifications'
+
+receivers:
+  - name: 'email-notifications'
+    email_configs:
+      - to: 'fognobopdaa@gmail.com'
+        send_resolved: true
+        headers:
+          subject: '[{{ .Status | toUpper }}] Alerte Infra : {{ .CommonLabels.alertname }}'
+        html: |
+          <!DOCTYPE html>
+          <html>
+          <head>
+            <style>
+              body { font-family: Arial, sans-serif; margin: 20px; color: #333; }
+              .status-firing { color: #d9534f; font-weight: bold; font-size: 18px; }
+              .status-resolved { color: #5cb85c; font-weight: bold; font-size: 18px; }
+              .alert-box { border: 1px solid #ddd; padding: 15px; margin-top: 10px; border-radius: 4px; background-color: #f9f9f9; }
+              .box-firing { border-left: 5px solid #d9534f; }
+              .box-resolved { border-left: 5px solid #5cb85c; }
+              .label { background: #f0f0f0; padding: 2px 6px; border-radius: 3px; font-size: 12px; font-family: monospace; }
+            </style>
+          </head>
+          <body>
+            {{ if eq .Status "firing" }}
+              <div class="status-firing">🚨 ALERTE EN COURS DETECTÉE</div>
+            {{ else }}
+              <div class="status-resolved">✅ TOUT EST RENTRÉ DANS L'ORDRE</div>
+            {{ end }}
+
+            <p>Bonjour,</p>
+            <p>Le système de monitoring a détecté un changement de statut :</p>
+
+            {{ range .Alerts }}
+            <div class="alert-box {{ if eq .Status "firing" }}box-firing{{ else }}box-resolved{{ end }}">
+          
+              {{ if eq .Status "firing" }}
+                <h3>❌ EN PANNE : {{ .Annotations.summary }}</h3>
+                <p><strong>Description :</strong> {{ .Annotations.description }}</p>
+              {{ else }}
+                <h3>🟢 RÉSOLU : {{ .Annotations.summary }}</h3>
+                <p><strong>Statut :</strong> Le service a redémarré et répond à nouveau correctement aux requêtes de Prometheus.</p>
+              {{ end }}
+
+              <p><strong>Sévérité :</strong> <span class="label">{{ .Labels.severity }}</span></p>
+              <p><strong>Composant impacté :</strong> <span class="label">{{ .Labels.instance }}</span></p>
+              <p><strong>Heure de l'événement :</strong> {{ .StartsAt.Local.Format "02/01/2006 à 15:04:05" }}</p>
+            </div>
+            {{ end }}
+
+            <br>
+            <small style="color: #999;">Cet e-mail est généré automatiquement par Alertmanager.</small>
+          </body>
+          </html>

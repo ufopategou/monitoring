@@ -1,0 +1,59 @@
+global:
+  scrape_interval: 5s
+
+# On indique à Prometheus où se trouve Alertmanager
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - "alertmanager:9093" # Utilise le nom du conteneur docker
+
+#Chargement des fichiers contenant les règles d'alertes
+rule_files:
+  - "alert_rules.yml"
+
+scrape_configs:
+  # Prometheus lui-même
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+##################################################
+######### Decouverte dynamique via Eureka ########
+##################################################
+  - job_name: 'eureka-apps-docker'
+    eureka_sd_configs:
+       - server: http://eureka:8761/eureka
+    relabel_configs:
+      - target_label: __metrics_path__
+        replacement: /actuator/prometheus
+      - source_labels: [ __meta_eureka_app_name ]
+        target_label: application
+      # Optionnel mais plus propre : On passe le nom en minuscules pour s'aligner sur tes dashboards Grafana
+      - source_labels: [application]
+        target_label: application
+        action: lowercase
+      #On remplace le nom du job Prometheus par le nom de l'application Spring
+      #On aura donc dans les métriques,directement job="service-demande-cb" au lieu de "eureka-apps-docker"
+      - source_labels: [ application ]
+        target_label: job
+
+
+##################################################
+######### Autres metrics infrastructure   ########
+##################################################
+
+  - job_name: 'mac-os-host'
+    static_configs:
+      - targets: ['host.docker.internal:9100']
+
+  # Broker Kafka (via le conteneur kafka-exporter)
+  # On n'a pas de metrics_path car kafka§explorer expose directement les metrics à la racine du chemin par defaut de Prometheus
+  - job_name: 'kafka-cluster'
+    static_configs:
+      - targets: [ 'host.docker.internal:9308' ]
+
+  # Metrics de DockerDekstop
+  - job_name: 'docker_metrics'
+    static_configs:
+      - targets: [ 'host.docker.internal:9323' ]
