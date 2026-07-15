@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<Configuration>
+    <Properties>
+        <property name="PATTERN_LOG_GENERATE_CB">${sys:patternLog}</property>
+        <property name="APP_NAME">service-generate-cb</property>
+        <property name="LOG_PATH">/Users/projets/monitoring/logs/service-generate-cb</property>
+        <property name="NIVEAU_LOG">debug</property>
+        <property name="ENV">dev</property>
+    </Properties>
+
+    <Appenders>
+            <Console name="console" target="SYSTEM_OUT" follow="true">
+                <PatternLayout pattern="${PATTERN_LOG_GENERATE_CB}"/>
+                <Filters>
+                    <ThresholdFilter level="${NIVEAU_LOG}" onMismatch="DENY"/>
+                </Filters>
+            </Console>
+            <RollingFile name="RollingFile" fileName="${LOG_PATH}/app.log" filePattern="${LOG_PATH}/app-%d{yyyy-MM-dd}-%i.log.gz">
+                <PatternLayout pattern="${PATTERN_LOG_GENERATE_CB}"/>
+                <Filters>
+                    <ThresholdFilter level="${NIVEAU_LOG}" onMismatch="DENY"/>
+                </Filters>
+                <Policies>
+                    <TimeBasedTriggeringPolicy interval="1"/>
+                    <SizeBasedTriggeringPolicy size="50MB"/>
+                </Policies>
+                <DefaultRolloverStrategy>
+                    <Delete basePath="${LOG_PATH}" maxDepth="1">
+                        <IfFileName glob="${APP_NAME}-*.log"/>
+                        <IfLastModified age="30d"/>
+                    </Delete>
+                </DefaultRolloverStrategy>
+            </RollingFile>
+        <RollingFile name="RollingFileJson" fileName="${LOG_PATH}/app-json.log" filePattern="${LOG_PATH}/app-json-%d{yyyy-MM-dd}-%i.log.gz">
+            <JsonTemplateLayout eventTemplateUri="classpath:EcsLayout.json"/>
+            <Filters>
+                <ThresholdFilter level="${NIVEAU_LOG}" onMismatch="DENY"/>
+            </Filters>
+            <Policies>
+                <TimeBasedTriggeringPolicy interval="1"/>
+                <SizeBasedTriggeringPolicy size="50MB"/>
+            </Policies>
+            <DefaultRolloverStrategy maxDepth="1">
+                <Delete basePath="${LOG_PATH}">
+                    <IfFileName glob="app-json-*.log.gz"/>
+                    <IfLastModified age="30d"/>
+                </Delete>
+            </DefaultRolloverStrategy>
+        </RollingFile>
+    </Appenders>
+
+    <Loggers>
+        <Root level="error">
+            <AppenderRef ref="console"/>
+            <AppenderRef ref="RollingFile"/>
+            <AppenderRef ref="RollingFileJson"/>
+        </Root>
+
+        <Logger name="ufo.poc.monitoring.generateur_cb" additivity="false" level="${NIVEAU_LOG}">
+            <AppenderRef ref="console"/>
+            <AppenderRef ref="RollingFile"/>
+            <AppenderRef ref="RollingFileJson"/>
+        </Logger>
+    </Loggers>
+</Configuration>

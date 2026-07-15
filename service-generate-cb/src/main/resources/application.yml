@@ -1,0 +1,46 @@
+server:
+  port: 0 #On indique à Spring de prendre un port libre aléatoire
+
+spring:
+  application:
+    name: service-generate-cb
+
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      group-id: groupe-service-generation-v8 # v8 pour consommer le message à nouveau
+      auto-offset-reset: earliest
+      key-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.ErrorHandlingDeserializer
+      properties:
+        spring.deserializer.key.delegate.class: org.apache.kafka.common.serialization.StringDeserializer
+        spring.deserializer.value.delegate.class: org.springframework.kafka.support.serializer.JsonDeserializer
+        spring.json.trusted.packages: "*"
+        spring.json.use.type.headers: false
+        spring.json.value.default.type: "ufo.poc.monitoring.generateur_cb.service_generate_cb.DemandeCarteDto"
+
+    listener:
+      # Activation l'extraction du traceId/spanId avant de lire le message
+      observation-enabled: true
+eureka:
+  client:
+    serviceUrl:
+      # Utilise l'URL Docker par défaut
+      defaultZone: ${EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE:http://localhost:8761/eureka/}
+  instance:
+    # Très important quand port: 0 ! Génère un ID unique pour chaque instance
+    instance-id: ${spring.application.name}:${random.value}
+
+management:
+  tracing:
+    propagation:
+      type: w3c
+        # Force Spring/Micrometer à peupler le MDC (Thread Context) à chaque étape du Thread principal
+    enabled: true
+  endpoints.web.exposure.include: health,metrics,prometheus
+  metrics:
+    tags.application: ${spring.application.name}
+    enable:
+      process: true
+      system: true
+      jvm: true

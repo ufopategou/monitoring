@@ -1,0 +1,36 @@
+server:
+  port: 0 #On indique à Spring de prendre un port libre aléatoire
+
+spring:
+  application:
+    name: service-demande-cb
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      # Activation de l'interception et l'injection du traceId/spanId
+      observation-enabled: true
+eureka:
+  client:
+    serviceUrl:
+      # Utilise l'URL Docker par défaut
+      defaultZone: ${EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE:http://localhost:8761/eureka/}
+  instance:
+    # Très important quand port: 0 ! Génère un ID unique pour chaque instance
+    instance-id: ${spring.application.name}:${random.value}
+management:
+  endpoints.web.exposure.include: health,metrics,prometheus
+  metrics:
+    tags.application: ${spring.application.name}
+    enable:
+      process: true
+      system: true
+      jvm: true
+  tracing:
+    sampling:
+      probability: 1.0
+    propagation:
+      type: w3c  #Mettre le meme format afin de se rassurer d'avoir le meme traceId dans tous les microservices
+    enabled: true
+
